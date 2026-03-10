@@ -1,0 +1,208 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:lottie/lottie.dart';
+
+void main() {
+  runApp(SosyalProvaApp());
+}
+
+class SosyalProvaApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Sosyal Prova',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+        fontFamily: 'Roboto',
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            padding: EdgeInsets.symmetric(horizontal: 30, vertical: 15),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            textStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+        ),
+      ),
+      home: AnaSayfa(),
+    );
+  }
+}
+
+class AnaSayfa extends StatefulWidget {
+  @override
+  _AnaSayfaState createState() => _AnaSayfaState();
+}
+
+class _AnaSayfaState extends State<AnaSayfa> {
+  final FlutterTts flutterTts = FlutterTts();
+  
+  // Uygulama Durum Değişkenleri
+  int puan = 0;
+  bool secimYapildi = false;
+  String mevcutMesaj = "Markete girdin. Şimdi ne yapmalısın?";
+  String mevcutAnimasyon = 'assets/animations/market_giris.json'; // Başlangıç animasyonu
+
+  @override
+  void initState() {
+    super.initState();
+    _ilkMesaj();
+  }
+
+  // Sesli Anlatım Fonksiyonu
+  Future<void> _konus(String metin) async {
+    await flutterTts.setLanguage("tr-TR");
+    await flutterTts.setSpeechRate(0.4); // OSB için yavaş hız
+    await flutterTts.setPitch(1.0);
+    await flutterTts.speak(metin);
+  }
+
+  void _ilkMesaj() async {
+    await Future.delayed(Duration(milliseconds: 500));
+    _konus(mevcutMesaj);
+  }
+
+  // Karar Verme ve Tepki Mekanizması
+  void _kararVer(String secenek) {
+    setState(() {
+      secimYapildi = true;
+      if (secenek == "dogru") {
+        puan += 10;
+        mevcutMesaj = "Harika! 🌟 Markete girince sepet alırız. Aferin sana!";
+        mevcutAnimasyon = 'assets/animations/sepet_basari.json';
+      } else if (secenek == "kosma") {
+        mevcutMesaj = "Markette koşmak tehlikeli olabilir. 🧐 Tekrar denemeye ne dersin?";
+        mevcutAnimasyon = 'assets/animations/hata_kosma.json';
+      } else {
+        mevcutMesaj = "Yere oturmak kıyafetlerini kirletebilir. 🧐 Haydi sepet almayı deneyelim!";
+        mevcutAnimasyon = 'assets/animations/hata_oturma.json';
+      }
+    });
+    _konus(mevcutMesaj);
+  }
+
+  void _reset() {
+    setState(() {
+      puan = 0;
+      secimYapildi = false;
+      mevcutMesaj = "Markete girdin. Şimdi ne yapmalısın?";
+      mevcutAnimasyon = 'assets/animations/market_giris.json';
+    });
+    _konus(mevcutMesaj);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Color(0xFFF0F7FF),
+      appBar: AppBar(
+        title: Text("Sosyal Prova: Market"),
+        centerTitle: true,
+        backgroundColor: Colors.blueAccent,
+        elevation: 0,
+      ),
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            // Üst Bilgi Barı
+            Container(
+              padding: EdgeInsets.all(15),
+              color: Colors.white,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.stars, color: Colors.orange, size: 30),
+                  SizedBox(width: 10),
+                  Text("Puanın: $puan", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+
+            SizedBox(height: 20),
+
+            // ANA ANİMASYON ALANI
+            Container(
+              height: 280,
+              width: MediaQuery.of(context).size.width * 0.9,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: Colors.blueAccent.withOpacity(0.5), width: 5),
+                boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10)],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(25),
+                child: Lottie.asset(
+                  mevcutAnimasyon,
+                  fit: BoxFit.contain,
+                  // Dosya bulunamazsa ikon göster (Hata almamak için)
+                  errorBuilder: (context, error, stackTrace) {
+                    return Center(child: Icon(Icons.slow_motion_video, size: 80, color: Colors.blueGrey));
+                  },
+                ),
+              ),
+            ),
+
+            SizedBox(height: 30),
+
+            // SESLİ VE YAZILI TALİMAT
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 30),
+              child: Container(
+                padding: EdgeInsets.all(20),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                child: Text(
+                  mevcutMesaj,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 20, color: Colors.blueGrey[800], fontWeight: FontWeight.w500),
+                ),
+              ),
+            ),
+
+            SizedBox(height: 30),
+
+            // SEÇENEK BUTONLARI (Karar Sistemi)
+            if (!secimYapildi) 
+              Column(
+                children: [
+                  _secenekButonu("Sepet Al", Colors.green, Icons.shopping_basket, () => _kararVer("dogru")),
+                  _secenekButonu("Koşmaya Başla", Colors.orange, Icons.directions_run, () => _kararVer("kosma")),
+                  _secenekButonu("Yere Otur", Colors.redAccent, Icons.airline_seat_recline_normal, () => _kararVer("oturma")),
+                ],
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(top: 20),
+                child: ElevatedButton.icon(
+                  onPressed: _reset,
+                  icon: Icon(Icons.refresh),
+                  label: Text("Tekrar Başla"),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.blueAccent),
+                ),
+              ),
+            
+            SizedBox(height: 40),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Yardımcı Buton Tasarımı
+  Widget _secenekButonu(String text, Color color, IconData icon, VoidCallback action) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 40),
+      child: SizedBox(
+        width: double.infinity,
+        child: ElevatedButton.icon(
+          onPressed: action,
+          icon: Icon(icon, color: Colors.white),
+          label: Text(text, style: TextStyle(color: Colors.white)),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: color,
+            elevation: 3,
+          ),
+        ),
+      ),
+    );
+  }
+}
